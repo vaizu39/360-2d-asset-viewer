@@ -1,0 +1,12 @@
+_private_local/
+raw/
+asli/
+preview/
+*.psd
+*.kra
+*.clip
+*.blend
+*.tga
+*.exr
+.DS_Store
+Thumbs.db

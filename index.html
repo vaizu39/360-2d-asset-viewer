@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>Offline 360 & Image Sequence Viewer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main id="app">
+    <header class="topbar">
+      <div>
+        <h1>Offline Viewer</h1>
+        <p id="status">Choose a dataset folder to begin.</p>
+      </div>
+      <div class="top-actions">
+        <label class="folder-button">
+          <span>Choose Folder</span>
+          <input id="folderInput" type="file" webkitdirectory directory multiple accept=".png,.webp,.jpg,.jpeg">
+        </label>
+        <button id="downloadRaw" class="action-button" type="button" disabled>Download RAW</button>
+      </div>
+    </header>
+
+    <section id="viewer" class="viewer hidden" aria-label="Image viewer">
+      <div class="canvas-wrap">
+        <canvas id="canvas"></canvas>
+        <div id="message" class="message hidden"></div>
+      </div>
+      <div class="filename-bar" id="filenameValue">—</div>
+
+      <div class="controls">
+        <div class="control-row">
+          <label for="elevationSlider">Elevation</label>
+          <input id="elevationSlider" type="range" disabled>
+          <output id="elevationValue">—</output>
+        </div>
+        <div class="control-row">
+          <label for="rotationSlider">Rotation</label>
+          <input id="rotationSlider" type="range" disabled>
+          <output id="rotationValue">—</output>
+        </div>
+        <div class="control-row sequence-row">
+          <label for="frameSlider">Frame</label>
+          <input id="frameSlider" type="range" disabled>
+          <output id="frameValue">—</output>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

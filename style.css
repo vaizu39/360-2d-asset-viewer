@@ -1,0 +1,85 @@
+:root {
+  color-scheme: light dark;
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --surface-hover: #eef2f6;
+  --border: #cbd5e1;
+  --text: #18202c;
+  --heading: #0f172a;
+  --muted: #526071;
+  --label: #475569;
+  --accent: #2563eb;
+  --canvas-bg: #ffffff;
+  --checker: #e9eef5;
+  --warn-bg: rgba(255, 255, 255, 0.92);
+  --warn-text: #7c2d12;
+  --warn-border: #fdba74;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111317;
+    --surface: #181c22;
+    --surface-hover: #222831;
+    --border: #2e3642;
+    --text: #e6edf5;
+    --heading: #f8fafc;
+    --muted: #9aa7b8;
+    --label: #b6c2d1;
+    --accent: #60a5fa;
+    --canvas-bg: #14181e;
+    --checker: #202630;
+    --warn-bg: rgba(24, 28, 34, 0.92);
+    --warn-text: #fdba74;
+    --warn-border: #9a3412;
+  }
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, Segoe UI, sans-serif; }
+body { min-height: 100vh; }
+#app { width: min(1100px, 100%); margin: 0 auto; padding: 18px; }
+.topbar { display: flex; justify-content: space-between; gap: 16px; align-items: center; margin-bottom: 14px; }
+h1 { margin: 0; font-size: 20px; color: var(--heading); }
+p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+.folder-button { position: relative; overflow: hidden; display: inline-flex; align-items: center; padding: 9px 13px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); cursor: pointer; white-space: nowrap; }
+.folder-button:hover { background: var(--surface-hover); }
+.folder-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.top-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.action-button { padding: 9px 13px; border: 1px solid var(--border); border-radius: 7px; background: var(--surface); color: var(--text); cursor: pointer; }
+.action-button:hover:not(:disabled) { background: var(--surface-hover); }
+.action-button:disabled { opacity: .45; cursor: not-allowed; }
+.filename-bar { overflow-wrap: anywhere; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); color: var(--label); font: 12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
+.viewer { display: flex; flex-direction: column; gap: 12px; }
+.hidden { display: none !important; }
+.canvas-wrap {
+  position: relative;
+  min-height: 55vh;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background-color: var(--canvas-bg);
+  background-image:
+    linear-gradient(45deg, var(--checker) 25%, transparent 25%),
+    linear-gradient(-45deg, var(--checker) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, var(--checker) 75%),
+    linear-gradient(-45deg, transparent 75%, var(--checker) 75%);
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+canvas { display: block; max-width: 100%; max-height: 70vh; background: transparent; image-rendering: pixelated; image-rendering: crisp-edges; }
+.message { position: absolute; left: 12px; bottom: 12px; padding: 8px 10px; background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); border-radius: 5px; font-size: 12px; }
+.controls { display: grid; gap: 9px; padding: 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 8px; }
+.control-row { display: grid; grid-template-columns: 90px 1fr minmax(150px, auto); gap: 10px; align-items: center; }
+.control-row label { font-size: 13px; color: var(--label); }
+.control-row output { min-width: 150px; text-align: right; font-size: 13px; color: var(--heading); }
+input[type=range] { width: 100%; accent-color: var(--accent); }
+@media (max-width: 650px) {
+  #app { padding: 10px; }
+  .topbar { align-items: flex-start; flex-direction: column; }
+  .canvas-wrap { min-height: 50vh; }
+  .control-row { grid-template-columns: 76px 1fr; }
+  .control-row output { grid-column: 1 / -1; text-align: left; min-width: 0; }
+}
