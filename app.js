@@ -1,18 +1,17 @@
 (() => {
   "use strict";
 
+  // Kode = derajat. 090 = atas, 270 = bawah (tukar di sini kalau terbalik).
   const ELEVATION_MAP = new Map([
-    ["000", { label: "Bottom upright", degrees: -90 }],
-    ["022", { label: "Lower side 3/4", degrees: -67.5 }],
-    ["045", { label: "Lower side", degrees: -45 }],
-    ["067", { label: "Lower side 1/2", degrees: -22.5 }],
-    ["090", { label: "Level", degrees: 0 }],
-    ["112", { label: "Upper side 1/2", degrees: 22.5 }],
-    ["113", { label: "Upper side 1/2", degrees: 22.5 }],
-    ["135", { label: "Upper side", degrees: 45 }],
-    ["157", { label: "Upper side 3/4", degrees: 67.5 }],
-    ["158", { label: "Upper side 3/4", degrees: 67.5 }],
-    ["180", { label: "Top upright", degrees: 90 }],
+    ["000", { label: "Level", degrees: 0 }],
+    ["022", { label: "Upper side 1/2", degrees: 22.5 }],
+    ["045", { label: "Upper side", degrees: 45 }],
+    ["067", { label: "Upper side 3/4", degrees: 67.5 }],
+    ["090", { label: "Top", degrees: 90 }],
+    ["270", { label: "Bottom", degrees: -90 }],
+    ["292", { label: "Lower side 3/4", degrees: -67.5 }],
+    ["315", { label: "Lower side", degrees: -45 }],
+    ["337", { label: "Lower side 1/2", degrees: -22.5 }],
   ]);
 
   const els = {
@@ -43,9 +42,9 @@
     currentFrame: 0,
     cache: new Map(),
     loading: new Map(),
-    objectUrls: new Set(),
     rawFiles: new Map(),
     currentRecord: null,
+    requestId: 0,
   };
 
   const IMAGE_EXTS = new Set(["png", "webp", "jpg", "jpeg"]);
@@ -56,6 +55,14 @@
 
   function fmtDegrees(n) {
     return Number.isInteger(n) ? `${n}°` : `${n.toFixed(1)}°`;
+  }
+
+  const stemOf = name => name.toLowerCase().replace(/\.[^.]+$/, "");
+
+  // 022 -> 22.5, 067 -> 67.5, 337 -> 337.5
+  function codeDegrees(code) {
+    const half = Math.round(Number(code) / 22.5) * 22.5;
+    return Math.abs(half - Number(code)) <= 0.5 ? half : Number(code);
   }
 
   function parsePath(path) {
@@ -217,8 +224,8 @@
 
   function findRawFile(record) {
     if (!record) return null;
-    const base = record.name.toLowerCase();
-    const all = state.files.filter(f => f.name.toLowerCase() === base);
+    const base = stemOf(record.name);
+    const all = state.files.filter(f => stemOf(f.name) === base);
     return all.find(f => {
       const parts = (f.webkitRelativePath || f.name).toLowerCase().replaceAll("\\", "/").split("/");
       return parts.includes("raw") || parts.includes("asli");
@@ -233,17 +240,16 @@
 
   async function loadImage(record) {
     if (!record) return null;
-    const key = record.name.toLowerCase();
+    const key = record.path;
     if (state.cache.has(key)) return state.cache.get(key);
     if (state.loading.has(key)) return state.loading.get(key);
 
     const promise = new Promise((resolve, reject) => {
       const img = new Image();
       const file = selectedPath(record);
-      const url = URL.createObjectURL(file);
-      state.objectUrls.add(url);
-      img.onload = () => { state.cache.set(key, img); resolve(img); };
-      img.onerror = () => { URL.revokeObjectURL(url); state.objectUrls.delete(url); reject(new Error("Image load failed")); };
+      const url = file.url || URL.createObjectURL(file);
+      img.onload = () => { if (!file.url) URL.revokeObjectURL(url); state.cache.set(key, img); resolve(img); };
+      img.onerror = () => { if (!file.url) URL.revokeObjectURL(url); reject(new Error("Image load failed")); };
       img.src = url;
     }).finally(() => state.loading.delete(key));
 
@@ -254,7 +260,7 @@
   function unloadFar() {
     const keep = new Set();
     if (state.mode === "sequence") {
-      for (let i = Math.max(0, state.currentFrame - 1); i <= Math.min(state.sequence.length - 1, state.currentFrame + 1); i++) keep.add(state.sequence[i].name.toLowerCase());
+      for (let i = Math.max(0, state.currentFrame - 1); i <= Math.min(state.sequence.length - 1, state.currentFrame + 1); i++) keep.add(state.sequence[i].path);
     } else {
       const ei = state.currentElevation;
       const ri = state.currentRotation;
@@ -264,7 +270,7 @@
           const rc = state.rotations[(r + state.rotations.length) % state.rotations.length];
           if (ec && rc) {
             const rec = chooseRecord(ec, rc);
-            if (rec) keep.add(rec.name.toLowerCase());
+            if (rec) keep.add(rec.path);
           }
         }
       }
@@ -280,19 +286,27 @@
     const rec = chooseRecord(eCode, rCode);
     if (!rec) return;
     setCurrentRecord(rec);
-    const img = await loadImage(rec);
+    const id = ++state.requestId;
+    let img;
+    try { img = await loadImage(rec); }
+    catch { if (id === state.requestId) warn(`Gagal memuat ${rec.name}`); return; }
+    if (id !== state.requestId) return;
     draw(img);
     unloadFar();
     const em = ELEVATION_MAP.get(rec.elevation);
     els.elevationValue.textContent = `${em?.label || rec.elevation} (${em ? fmtDegrees(em.degrees) : "—"})`;
-    els.rotationValue.textContent = `${rec.rotation} (${fmtDegrees(Number(rec.rotation) / 2)})`;
+    els.rotationValue.textContent = `${rec.rotation} (${fmtDegrees(codeDegrees(rec.rotation))})`;
   }
 
   async function showSequence() {
     const rec = state.sequence[state.currentFrame];
     if (!rec) return;
     setCurrentRecord(rec);
-    const img = await loadImage(rec);
+    const id = ++state.requestId;
+    let img;
+    try { img = await loadImage(rec); }
+    catch { if (id === state.requestId) warn(`Gagal memuat ${rec.name}`); return; }
+    if (id !== state.requestId) return;
     draw(img);
     unloadFar();
     els.frameValue.textContent = `Frame ${String(rec.frame).padStart(4, "0")} / ${String(state.sequence.at(-1).frame).padStart(4, "0")}`;
@@ -316,7 +330,7 @@
     state.elevations = result.elevations || [];
     state.rotations = result.rotations || [];
     state.sequence = result.sequence || [];
-    state.currentElevation = 0;
+    state.currentElevation = Math.max(0, state.elevations.indexOf("000"));
     state.currentRotation = 0;
     state.currentFrame = 0;
     state.cache.clear();
@@ -333,7 +347,7 @@
       els.rotationValue.textContent = "—";
       showSequence();
     } else {
-      els.elevation.min = 0; els.elevation.max = Math.max(0, state.elevations.length - 1); els.elevation.value = 0;
+      els.elevation.min = 0; els.elevation.max = Math.max(0, state.elevations.length - 1); els.elevation.value = state.currentElevation;
       els.rotation.min = 0; els.rotation.max = Math.max(0, state.rotations.length - 1); els.rotation.value = 0;
       els.frameValue.textContent = "—";
       show360();
@@ -341,8 +355,6 @@
   }
 
   els.input.addEventListener("change", () => {
-    for (const url of state.objectUrls) URL.revokeObjectURL(url);
-    state.objectUrls.clear();
     state.cache.clear();
 
     state.files = [...els.input.files];
@@ -387,9 +399,21 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   });
 
+  // Contoh bawaan: daftar nama ada di demo/files.js (jalan juga lewat file://)
+  function loadDemo() {
+    const names = window.DEMO_FILES;
+    if (!names?.length) return;
+    state.files = names.map(name => ({ name, webkitRelativePath: `demo/${name}`, url: `demo/${encodeURIComponent(name)}` }));
+    const result = classify(state.files);
+    if (result.mode === "invalid") return;
+    configureUI(result);
+    setStatus(`Contoh · ${result.count} gambar. Pilih folder untuk memakai dataset sendiri.`);
+  }
+  loadDemo();
+
   window.addEventListener("resize", () => {
     const rec = state.mode === "sequence" ? state.sequence[state.currentFrame] : chooseRecord(state.elevations[state.currentElevation], state.rotations[state.currentRotation]);
-    const img = rec && state.cache.get(rec.name.toLowerCase());
+    const img = rec && state.cache.get(rec.path);
     if (img) draw(img);
   });
 })();
