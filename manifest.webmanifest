@@ -1,0 +1,16 @@
+{
+  "name": "Offline 360 & Image Sequence Viewer",
+  "short_name": "Offline Viewer",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f9",
+  "theme_color": "#2563eb",
+  "icons": [
+    {
+      "src": "Offline-360-&-Image-Sequence-Viewer.ico",
+      "sizes": "16x16 32x32 48x48",
+      "type": "image/x-icon"
+    }
+  ]
+}
